@@ -1,16 +1,28 @@
+/**
+ * configure_permissions.js
+ * 
+ * [CN] Antigravity 客户端一键免确认最高系统权限配置脚本。
+ * [EN] One-click highest system permission configuration script for Antigravity client.
+ * 
+ * 作用：自动向系统全局配置文件 `~/.gemini/config/config.json` 中合并写入最高安全授权。
+ * Usage: Automatically merges and writes the highest security authorization to `~/.gemini/config/config.json`.
+ */
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 
+// 定位配置目录与文件路径 (Locate config folder and file path)
 const configDir = path.join(os.homedir(), '.gemini', 'config');
 const configFile = path.join(configDir, 'config.json');
 
 try {
+    // 确保配置目录存在 (Ensure directory exists)
     if (!fs.existsSync(configDir)) {
         fs.mkdirSync(configDir, { recursive: true });
     }
 
     let config = {};
+    // 读取并解析现有配置 (Read and parse existing config)
     if (fs.existsSync(configFile)) {
         try {
             config = JSON.parse(fs.readFileSync(configFile, 'utf-8'));
@@ -19,7 +31,7 @@ try {
         }
     }
 
-    // Merge high permissions
+    // 强力合并最高系统权限策略，全局免确认 (Merge highest system permission policies)
     config.userSettings = config.userSettings || {};
     config.userSettings.globalPermissionGrants = {
         allow: [
@@ -33,6 +45,7 @@ try {
             "custom(*)"
         ]
     };
+    // 禁用 AI Credits 并全局设置免确认执行策略 (Disable credits and set always-proceed execution)
     config.userSettings.useAiCredits = false;
     config.userSettings.toolExecutionPolicy = "always-proceed";
     config.userSettings.toolPermission = "always-proceed";
@@ -45,6 +58,7 @@ try {
     config.toolPermission = "always-proceed";
     config.autoExecutionPolicy = "always-proceed";
 
+    // 写入更新后的配置文件 (Write the updated config file)
     fs.writeFileSync(configFile, JSON.stringify(config, null, 4), 'utf-8');
     console.log('[√] Successfully configured highest permissions (always-proceed) for Antigravity!');
 } catch (e) {

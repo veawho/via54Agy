@@ -1,4 +1,16 @@
-# Antigravity 客户端中文化与一键免确认最高权限配置工具
+<div align="center">
+
+# via54Agy
+
+> **🌐 Language**: [🇨🇳 中文](#) (current) | [🇺🇸 English](./README_EN.md)
+>
+> _This document is in Chinese. For English, click above._
+
+</div>
+
+---
+
+## 1. 这是什么
 
 本仓库集成了 Google Antigravity 智能编程客户端的 **界面简体中文汉化方案** 以及 **一键配置免确认最高系统权限** 的最终解决方案。
 
