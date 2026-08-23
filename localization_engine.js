@@ -205,6 +205,20 @@ function generateJs() {
     // 核心隔离判断：回溯检查当前节点是否逻辑上属于“禁止汉化区”
     function isInBlockedZone(node) {
         let curr = node.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+        if (!curr) return false;
+
+        // 优先白名单：交互弹窗、操作栏、确认卡片、按钮等控件必须汉化，不受外层聊天容器阻断
+        const targetTag = curr.tagName ? curr.tagName.toUpperCase() : '';
+        const targetRole = curr.getAttribute ? (curr.getAttribute('role') || '') : '';
+        const targetClass = typeof curr.className === 'string' ? curr.className : '';
+        
+        if (targetTag === 'BUTTON' || targetTag === 'LABEL' || targetTag === 'A' || targetRole === 'button' || targetRole === 'dialog' || targetRole === 'alertdialog' || targetRole === 'menuitem' || targetRole === 'tab') {
+            return false;
+        }
+        if (/(\b|[-_])(modal|dialog|popup|popover|confirm|approval|permission|action|button|btn|toolbar|header|footer|prompt-card|tool-call|interactive-actions)(\b|[-_])/i.test(targetClass)) {
+            return false;
+        }
+
         let depth = 0;
         while (curr && depth < 12) { // 向上回溯 12 层
             if (curr.nodeType === Node.ELEMENT_NODE) {
@@ -212,39 +226,17 @@ function generateJs() {
                 if (BLOCKED_TAGS.includes(tag)) return true;
                 if (curr.getAttribute('contenteditable') === 'true') return true;
 
-                // 阻断常见的角色属性标识，如 data-role="user", data-author="user"
-                const dataRole = curr.getAttribute('data-role');
-                if (dataRole && /^(user|human|client|customer|my)$/i.test(dataRole)) return true;
-                const dataAuthor = curr.getAttribute('data-author');
-                if (dataAuthor && /^(user|human|client|customer|my)$/i.test(dataAuthor)) return true;
-                
-                // 阻断 ID 包含 chat, conversation, interactive 的容器
-                const id = curr.id || '';
-                if (typeof id === 'string') {
-                    const idLower = id.toLowerCase();
-                    if (idLower.includes('chat') || idLower.includes('conversation') || idLower.includes('interactive')) return true;
-                }
-
-                // 阻断 aria-label 包含 Chat, AI, Ask, conversation, interactive 的容器
-                const ariaLabel = curr.getAttribute('aria-label') || '';
-                if (ariaLabel) {
-                    const alLower = ariaLabel.toLowerCase();
-                    if (alLower.includes('chat') || alLower.includes('ai') || alLower.includes('ask') || alLower.includes('conversation') || alLower.includes('interactive')) return true;
-                }
-
+                // 阻断明确的代码编辑器与纯聊天正文气泡
                 const className = curr.className || '';
                 if (typeof className === 'string') {
-                    if (BLOCKED_CLASSES.some(cls => className.includes(cls))) return true;
-
-                    const clsLower = className.toLowerCase();
-                    // 阻断类名包含 chat, conversation, interactive 的容器
-                    if (clsLower.includes('chat') || clsLower.includes('conversation') || clsLower.includes('interactive')) return true;
-
-                    // 阻断各类用户/助理聊天消息气泡的变体
-                    if (/(^|\b|[-_])(user|human|client|customer|my|ai|bot|assistant)([-_]?(message|msg|bubble|query|chat|input|text|content))(\b|$)/i.test(className)) {
-                        return true;
+                    if (BLOCKED_CLASSES.some(cls => className.includes(cls))) {
+                        // 如果祖先虽然是 chat-bubble，但当前处于交互确认栏/按钮内部，仍然允许汉化
+                        const isInteractiveChild = /(\b|[-_])(action|button|btn|footer|toolbar|control|dialog|modal|approval|permission|confirm)(\b|[-_])/i.test(targetClass);
+                        if (!isInteractiveChild) return true;
                     }
-                    if (/(^|\b|[-_])(message|msg|bubble|query|chat|input|text|content)([-_]?(user|human|client|customer|my|ai|bot|assistant))(\b|$)/i.test(className)) {
+
+                    // 阻断各类用户输入文本或纯模型输出Markdown正文
+                    if (/(^|\b|[-_])(user-message-body|user-prompt-text|markdown-body|prose|chat-prose|message-text-content)(\b|$)/i.test(className)) {
                         return true;
                     }
                 }
@@ -688,6 +680,13 @@ function detectInstallationDir(manualDir) {
     } else if (process.platform === 'darwin') {
         addCandidate("/Applications/Antigravity.app");
         addCandidate(path.join(process.env.HOME || '', 'Applications', 'Antigravity.app'));
+    } else if (process.platform === 'linux') {
+        addCandidate("/opt/Antigravity");
+        addCandidate("/opt/antigravity");
+        addCandidate("/usr/lib/antigravity");
+        addCandidate("/usr/share/antigravity");
+        addCandidate(path.join(process.env.HOME || '', '.local', 'share', 'antigravity'));
+        addCandidate(path.join(process.env.HOME || '', '.local', 'opt', 'antigravity'));
     }
 
     for (const p of candidates) {

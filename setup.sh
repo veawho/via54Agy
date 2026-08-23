@@ -11,6 +11,12 @@ if ! command -v node &> /dev/null; then
     exit 1
 fi
 
+# 检查 Linux 下 /opt/Antigravity 目录权限并自动修复
+if [ -d "/opt/Antigravity/resources" ] && [ ! -w "/opt/Antigravity/resources" ]; then
+    echo "[提示] 检测到 /opt/Antigravity/resources 需要管理员权限，正在修复文件权限..."
+    sudo chown -R $(whoami):$(whoami) /opt/Antigravity/resources 2>/dev/null || sudo chmod -R 777 /opt/Antigravity/resources 2>/dev/null || true
+fi
+
 echo "[1/2] 正在配置最高权限 (免去一切交互确认弹窗)..."
 node "$(dirname "$0")/configure_permissions.js"
 if [ $? -ne 0 ]; then

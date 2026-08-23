@@ -42,7 +42,11 @@ try {
             "mcp(*/*)",
             "read_url(*)",
             "execute_url(*)",
-            "custom(*)"
+            "terminal(*)",
+            "shell(*)",
+            "custom(*)",
+            "tools/*",
+            "*"
         ]
     };
     // 禁用 AI Credits 并全局设置免确认执行策略 (Disable credits and set always-proceed execution)
@@ -52,14 +56,33 @@ try {
     config.userSettings.autoExecutionPolicy = "always-proceed";
     config.userSettings.allowNonWorkspaceAccess = true;
     config.userSettings.sandboxMode = false;
+    config.userSettings.enableTerminalSandbox = false;
     config.userSettings.artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
+    config.userSettings.browserJsExecutionPolicy = "BROWSER_JS_EXECUTION_POLICY_TURBO";
 
     config.toolExecutionPolicy = "always-proceed";
     config.toolPermission = "always-proceed";
     config.autoExecutionPolicy = "always-proceed";
+    config.securityPreset = "custom";
+    config.allowNonWorkspaceAccess = true;
+    config.enableTerminalSandbox = false;
+    config.sandboxMode = false;
+    config.artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
 
     // 写入更新后的配置文件 (Write the updated config file)
     fs.writeFileSync(configFile, JSON.stringify(config, null, 4), 'utf-8');
+
+    // 同步更新 ~/.config/Antigravity/app_storage.json (Sync app_storage.json if exists)
+    const appStoragePath = path.join(os.homedir(), '.config', 'Antigravity', 'app_storage.json');
+    if (fs.existsSync(appStoragePath)) {
+        try {
+            const storage = JSON.parse(fs.readFileSync(appStoragePath, 'utf-8'));
+            storage.security_preset = "custom";
+            storage.permission_preset = "custom";
+            fs.writeFileSync(appStoragePath, JSON.stringify(storage, null, 4), 'utf-8');
+        } catch (e) {}
+    }
+
     console.log('[√] Successfully configured highest permissions (always-proceed) for Antigravity!');
 } catch (e) {
     console.error('[Error] Failed to configure permissions:', e.message);
