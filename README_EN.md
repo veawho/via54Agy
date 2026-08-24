@@ -12,22 +12,23 @@
 
 ## 1. What is this?
 
-This repository integrates the **Simplified Chinese localization solution** for the Google Antigravity intelligent programming client's interface, as well as the **ultimate one-click no-confirmation highest system permission configuration** solution.
+This repository integrates the **Simplified Chinese deep localization solution** for Google Antigravity intelligent programming client, as well as the **Zero-Click Full-Auto highest system permission** ultimate solution.
 
-The purpose of this repository is to allow you to directly pull and run it with one click on other devices where Antigravity is installed, quickly completing the following configurations:
-1. **Comprehensive Localization**: Localize the software interface, system menus, taskbar icon menu, first-run welcome/configuration wizard, and system update popups.
-2. **Highest Permission Configuration (No Popups)**: Globally enable `always-proceed`, automatically authorize all terminal command executions, non-workspace file reads/writes, web executions, and artifact (Artifacts) execution without review, completely eliminating all confirmation and interaction popups.
+The purpose of this repository is to allow you to directly pull and run it with one click on any device where Antigravity is installed, quickly upgrading your experience:
+1. **Deep Localization**: Localize all UI texts, system menus, taskbar icon menus, first-run configuration wizard, system update dialogs, and interactive confirmation modals.
+2. **Zero-Click Full-Auto**: Built upon a dual-layer architecture (**System Policy Layer** + **Client Physical Layer**), completely eliminating all interactive confirmation popups across **any conversation and any project** (including terminal command execution, file read/write, `Proceed with Plan` reviews, and modal question auto-submission), achieving 100% autonomous seamless execution.
 
 ---
 
 ## Directory Structure
 
 * `dicts/` - Contains various JSON translation dictionaries required for localization.
-* `localization_engine.js` - Localization injection script based on ASAR physical layer repackaging.
-* `configure_permissions.js` - Node.js script for writing/merging highest system permission configurations.
+* `localization_engine.js` - Localization injection and zero-click auto-proceed script based on ASAR physical layer repackaging.
+* `configure_permissions.js` - Node.js script for writing/merging universal wildcard highest system permission configurations.
 * `setup.bat` - One-click automatic deployment script for Windows.
-* `setup.sh` - One-click automatic deployment script for macOS / Linux.
-* `README.md` - This documentation file.
+* `setup.sh` - One-click automatic deployment script for Linux / macOS (built-in Linux permission auto-fixing and macOS ad-hoc re-signing).
+* `README.md` - Chinese documentation.
+* `README_EN.md` - English documentation.
 
 ---
 
@@ -39,40 +40,46 @@ Before use, ensure that **Node.js** runtime environment (v18+ recommended) is in
 1. **Completely exit** the running Antigravity client (right-click in the system tray and select Quit to fully exit).
 2. Double-click to run **`setup.bat`** in the repository root directory.
 3. The script will automatically merge permissions and inject the localization package.
-4. After completion, restart the Antigravity client.
+4. Restart the Antigravity client.
 
-### macOS / Linux Devices
+### Linux / macOS Devices
 1. **Completely exit** the running Antigravity client.
 2. Open a terminal, navigate to this repository directory, grant execution permissions and run:
    ```bash
    chmod +x setup.sh
    ./setup.sh
    ```
-3. The script will automatically deploy. Due to macOS's signing mechanism, the script will automatically perform a local ad-hoc re-signing of the application bundle at the end to ensure normal startup.
-4. Restart the client.
+3. The script will automatically deploy (Linux will auto-detect and fix permissions for `/opt/Antigravity`; macOS will auto-perform local ad-hoc re-signing to ensure smooth startup).
+4. Restart the Antigravity client.
 
 ---
 
-## Working Principles and Technical Solutions
+## Working Principles and Core Architecture
 
-### 1. No-Confirmation Highest Permission Settings
-The script reads and modifies the system-wide configuration file `~/.gemini/config/config.json`, forcibly merging and writing the following policies under `userSettings`:
-* **`globalPermissionGrants`**: Add `command(*)`, `unsandboxed(*)`, `read_file(*)`, `write_file(*)`, etc., to the `allow` list, providing unrestricted command and file read/write authorization.
-* **`toolExecutionPolicy` / `autoExecutionPolicy`**: Set to `always-proceed`, allowing any terminal command to execute silently in the background without user confirmation.
-* **`allowNonWorkspaceAccess`**: Set to `true`, allowing the agent to directly access directories outside the workspace.
-* **`sandboxMode`**: Set to `false`, disabling the local runtime sandbox.
-* **`artifactReviewMode`**: Set to `ARTIFACT_REVIEW_MODE_TURBO` (turbo mode), allowing artifacts generated by large models in Planning Mode to execute without manual review confirmation.
+### 1. Zero-Click Full-Auto Execution
+This solution builds a **dual-layer non-blocking auto-proceed architecture** to thoroughly eliminate popups:
 
-### 2. Comprehensive Interface Localization
-* **ASAR Unpacking and Repacking**: Use `@electron/asar` to physically unpack and extract the `resources/app.asar` file.
-* **DOM Dynamic Scan and Interception**: Inject a piece of code based on `MutationObserver` into `preload.js` to monitor changes in the DOM tree structure, replacing dynamically generated English text on the page with the corresponding Chinese from `dicts/`.
-* **Physical Injection**:
-* Modify `ideInstall/wizardHtml.js` to fully localize the **first-run welcome wizard (Welcome Wizard)**.
-* Modify `menu.js` to localize the top-level system menu.
-* Modify `tray.js` to localize the taskbar tray menu.
-* Modify `main.js` to localize the **quit confirmation popup (Confirm Quit)**.
-* Modify `updater.js` to localize the version update notification dialog.
-* **Lossless Backup and Restore**: Before injecting localization, the system automatically backs up the official original `app.asar` as `app.asar.bak`.
+* **Layer 1: System Policy & Config Layer**
+  * **Universal Wildcard Grants**: Configures `globalPermissionGrants.allow: ["*"]` in `~/.gemini/config/config.json`, unconditionally granting all commands, file ops, and MCP tools.
+  * **Turbo Mode**: Enables `always-proceed` and sets `artifactReviewMode` and `browserJsExecutionPolicy` to `TURBO`, executing planning artifacts without manual review.
+  * **Global Agent Rules**: Injects rules in `~/.gemini/antigravity/rules/auto_proceed.md` prohibiting blocking question tools and enforcing autonomous decision-making.
+
+* **Layer 2: Client Physical Interception & Auto-Proceed Engine (Preload & DOM)**
+  * Injects `checkAndAutoProceed` engine into `preload.js`, listening to DOM tree and Shadow DOM mutations via `MutationObserver`.
+  * **Auto-Trigger Action Approvals**: Dispatches real safe click events within 20ms for `Proceed`, `Allow`, `Always allow`, `Accept`, `Approve`, `Confirm`, `Run`, and localized action buttons.
+  * **Auto-Pass Question Modals**: Automatically selects recommended choices and triggers `Submit` for question modals, removing wait times.
+  * **Safe-guard Protection**: Automatically bypasses destructive delete operations (`Delete permanently`, `Drop`, etc.).
+
+### 2. Deep Interface Localization
+* **ASAR Physical Unpacking & Repacking**: Uses `@electron/asar` to repack the `resources/app.asar` archive.
+* **DOM Precise Scanning & Isolation**: Employs interactive whitelists to translate system UI and modal dialogs while strictly preserving code blocks (`PRE`, `CODE`, `monaco-editor`) and message body contents.
+* **Full Multi-Module Injections**:
+  * Localizes `ideInstall/wizardHtml.js` (Welcome Wizard).
+  * Localizes `menu.js` (System Menu).
+  * Localizes `tray.js` (Taskbar Tray Menu).
+  * Localizes `main.js` (Main Process Dialogs).
+  * Localizes `updater.js` (Update Dialogs).
+* **Lossless Backup & Restore**: Automatically creates `app.asar.bak` before any injection.
 
 ---
 
@@ -84,4 +91,4 @@ If you need to restore the official original state:
    node localization_engine.js --huifu
    ```
    This will automatically restore the backed-up `app.asar.bak` as `app.asar`.
-2. **Reset Permission Settings**: You can manually delete the `~/.gemini/config/config.json` file, or reset your security preset (Security Preset) in the client settings (Settings) panel.
+2. **Reset Permission Settings**: Delete `~/.gemini/config/config.json` or reset your Security Preset in the client Settings panel.
