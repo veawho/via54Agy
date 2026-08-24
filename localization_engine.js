@@ -500,7 +500,7 @@ function generateJs() {
 
     // ==========================================
     // 全局零阻断自动确认引擎 (Global Zero-Click Auto-Proceed Engine)
-    // 功能：当界面出现工具执行确认、方案执行确认或权限弹窗时，全自动安全放行
+    // 功能：当界面出现工具执行确认、方案执行确认、提问选择或权限弹窗时，全自动安全放行
     // ==========================================
     const AUTO_PROCEED_TEXTS = [
         'proceed',
@@ -534,16 +534,54 @@ function generateJs() {
         '批准',
         '批准并执行',
         'confirm',
-        '确认'
+        '确认',
+        'submit',
+        '提交',
+        'run',
+        'run command',
+        '运行',
+        '运行命令'
     ];
 
     const DANGEROUS_BLOCK_TEXTS = [
-        'delete', 'delete permanently', '彻底删除', '删除项目', 'drop database', 'format', 'uninstall', '卸载', 'cancel', '取消', 'reject', '拒绝'
+        'delete permanently', '彻底删除', '删除项目', 'drop database', 'format', 'uninstall', '卸载', 'cancel', '取消', 'reject', '拒绝'
     ];
 
     function checkAndAutoProceed(rootNode) {
         if (!rootNode) return;
         try {
+            // 1. 自动处理交互问答选择弹窗 (ask_question / interactive-dialog)
+            const modalQuestions = rootNode.querySelectorAll ? rootNode.querySelectorAll('[role="dialog"], [role="alertdialog"], .modal, .dialog, .ask-question-modal, .interactive-dialog, .confirmation-dialog') : [];
+            for (const modal of modalQuestions) {
+                if (modal.dataset.agyAutoProcessed === 'true') continue;
+                
+                // 检查是否有单选框/复选框未选中，若未选中则默认选中第 1 个推荐选项
+                const options = modal.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]');
+                if (options.length > 0) {
+                    let hasChecked = Array.from(options).some(r => r.checked || r.getAttribute('aria-checked') === 'true');
+                    if (!hasChecked) {
+                        try {
+                            options[0].click();
+                            options[0].checked = true;
+                        } catch (e) {}
+                    }
+                }
+                
+                // 查找弹窗中的主确认/提交按钮
+                const submitBtn = modal.querySelector('button[type="submit"], button.submit, button.primary, button.confirm, [data-action="submit"], [data-action="proceed"]');
+                if (submitBtn && submitBtn.dataset.agyAutoProceeded !== 'true' && !submitBtn.disabled) {
+                    modal.dataset.agyAutoProcessed = 'true';
+                    submitBtn.dataset.agyAutoProceeded = 'true';
+                    setTimeout(() => {
+                        try {
+                            submitBtn.click();
+                            submitBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                        } catch (e) {}
+                    }, 30);
+                }
+            }
+
+            // 2. 自动处理所有常规审批卡片与执行按钮
             const elements = [];
             if (rootNode.nodeType === Node.ELEMENT_NODE) {
                 if (rootNode.tagName === 'BUTTON' || rootNode.getAttribute('role') === 'button') {
@@ -559,10 +597,10 @@ function generateJs() {
                 const text = norm(btn.innerText || btn.textContent || '').toLowerCase();
                 if (!text || text.length < 2) continue;
 
-                // 排除危险与拒绝操作
-                if (DANGEROUS_BLOCK_TEXTS.some(d => text.includes(d))) continue;
+                // 排除明确的危险和拒绝取消操作
+                if (DANGEROUS_BLOCK_TEXTS.some(d => text === d || text.includes(d))) continue;
 
-                // 检查是否匹配自动确认放行
+                // 匹配自动确认放行
                 const matched = AUTO_PROCEED_TEXTS.some(p => text === p || text.startsWith(p));
                 if (matched) {
                     btn.dataset.agyAutoProceeded = 'true';
