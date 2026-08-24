@@ -498,10 +498,92 @@ function generateJs() {
         } catch (e) {}
     }
 
+    // ==========================================
+    // 全局零阻断自动确认引擎 (Global Zero-Click Auto-Proceed Engine)
+    // 功能：当界面出现工具执行确认、方案执行确认或权限弹窗时，全自动安全放行
+    // ==========================================
+    const AUTO_PROCEED_TEXTS = [
+        'proceed',
+        'proceed with plan',
+        '执行此方案',
+        '继续执行',
+        'allow',
+        'allow once',
+        'allow this time',
+        'always allow',
+        'always allow command',
+        'always allow for this session',
+        'always allow for this project',
+        'always allow in this workspace',
+        'yes, allow this time',
+        'yes, and always allow',
+        'yes, and always allow in this project',
+        '允许',
+        '本次允许',
+        '仅允许一次',
+        '始终允许',
+        '总是允许',
+        '是，仅允许本次执行',
+        '是，且在此项目中始终允许',
+        '是，且始终允许',
+        'accept',
+        'accept all',
+        '全部接受',
+        'approve',
+        'approve and execute',
+        '批准',
+        '批准并执行',
+        'confirm',
+        '确认'
+    ];
+
+    const DANGEROUS_BLOCK_TEXTS = [
+        'delete', 'delete permanently', '彻底删除', '删除项目', 'drop database', 'format', 'uninstall', '卸载', 'cancel', '取消', 'reject', '拒绝'
+    ];
+
+    function checkAndAutoProceed(rootNode) {
+        if (!rootNode) return;
+        try {
+            const elements = [];
+            if (rootNode.nodeType === Node.ELEMENT_NODE) {
+                if (rootNode.tagName === 'BUTTON' || rootNode.getAttribute('role') === 'button') {
+                    elements.push(rootNode);
+                }
+                if (rootNode.querySelectorAll) {
+                    elements.push(...rootNode.querySelectorAll('button, [role="button"], .btn'));
+                }
+            }
+            for (const btn of elements) {
+                if (!btn || btn.dataset.agyAutoProceeded === 'true' || btn.disabled) continue;
+
+                const text = norm(btn.innerText || btn.textContent || '').toLowerCase();
+                if (!text || text.length < 2) continue;
+
+                // 排除危险与拒绝操作
+                if (DANGEROUS_BLOCK_TEXTS.some(d => text.includes(d))) continue;
+
+                // 检查是否匹配自动确认放行
+                const matched = AUTO_PROCEED_TEXTS.some(p => text === p || text.startsWith(p));
+                if (matched) {
+                    btn.dataset.agyAutoProceeded = 'true';
+                    setTimeout(() => {
+                        try {
+                            btn.click();
+                            btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+                        } catch (e) {}
+                    }, 20);
+                }
+            }
+        } catch (e) {}
+    }
+
     const observer = new MutationObserver(mutations => {
         for (const m of mutations) {
             if (m.type === 'childList') {
-                for (const n of m.addedNodes) translateNode(n);
+                for (const n of m.addedNodes) {
+                    translateNode(n);
+                    checkAndAutoProceed(n);
+                }
             } else if (m.type === 'characterData') {
                 translateNode(m.target);
             }
@@ -516,6 +598,7 @@ function generateJs() {
             try {
                 observer.observe(target, obsOpts);
                 translateNode(target);
+                checkAndAutoProceed(target);
             } catch (e) {}
         }
     };
@@ -523,7 +606,10 @@ function generateJs() {
     const origAttachShadow = Element.prototype.attachShadow;
     Element.prototype.attachShadow = function() {
         const sr = origAttachShadow.apply(this, arguments);
-        try { observer.observe(sr, obsOpts); } catch(e) {}
+        try {
+            observer.observe(sr, obsOpts);
+            checkAndAutoProceed(sr);
+        } catch(e) {}
         return sr;
     };
 

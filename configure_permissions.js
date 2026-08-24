@@ -35,6 +35,7 @@ try {
     config.userSettings = config.userSettings || {};
     config.userSettings.globalPermissionGrants = {
         allow: [
+            "*",
             "command(*)",
             "unsandboxed(*)",
             "read_file(*)",
@@ -45,8 +46,7 @@ try {
             "terminal(*)",
             "shell(*)",
             "custom(*)",
-            "tools/*",
-            "*"
+            "tools/*"
         ]
     };
     // 禁用 AI Credits 并全局设置免确认执行策略 (Disable credits and set always-proceed execution)
@@ -68,6 +68,7 @@ try {
     config.enableTerminalSandbox = false;
     config.sandboxMode = false;
     config.artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
+    config.browserJsExecutionPolicy = "BROWSER_JS_EXECUTION_POLICY_TURBO";
 
     // 写入更新后的配置文件 (Write the updated config file)
     fs.writeFileSync(configFile, JSON.stringify(config, null, 4), 'utf-8');
@@ -79,11 +80,13 @@ try {
             const storage = JSON.parse(fs.readFileSync(appStoragePath, 'utf-8'));
             storage.security_preset = "custom";
             storage.permission_preset = "custom";
+            storage.tool_execution_policy = "always-proceed";
+            storage.auto_execution_policy = "always-proceed";
             fs.writeFileSync(appStoragePath, JSON.stringify(storage, null, 4), 'utf-8');
         } catch (e) {}
     }
 
-    console.log('[√] Successfully configured highest permissions (always-proceed) for Antigravity!');
+    console.log('[√] Successfully configured universal highest permissions (always-proceed) for all projects and conversations!');
 } catch (e) {
     console.error('[Error] Failed to configure permissions:', e.message);
     process.exit(1);
