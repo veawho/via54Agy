@@ -505,8 +505,14 @@ function generateJs() {
     const AUTO_PROCEED_TEXTS = [
         'proceed',
         'proceed with plan',
+        'review and proceed',
+        'review plan',
+        'execute plan',
         '执行此方案',
         '继续执行',
+        '审查并继续',
+        '审查方案',
+        '执行计划',
         'allow',
         'allow once',
         'allow this time',
@@ -518,6 +524,8 @@ function generateJs() {
         'yes, allow this time',
         'yes, and always allow',
         'yes, and always allow in this project',
+        'yes, allow',
+        'yes, execute',
         '允许',
         '本次允许',
         '仅允许一次',
@@ -529,10 +537,13 @@ function generateJs() {
         'accept',
         'accept all',
         '全部接受',
+        '接受',
         'approve',
         'approve and execute',
+        'approve and run',
         '批准',
         '批准并执行',
+        '批准并运行',
         'confirm',
         '确认',
         'submit',
@@ -540,7 +551,15 @@ function generateJs() {
         'run',
         'run command',
         '运行',
-        '运行命令'
+        '运行命令',
+        'execute',
+        '执行',
+        'apply',
+        'apply changes',
+        '应用',
+        '应用更改',
+        'keep changes',
+        '保留更改'
     ];
 
     const DANGEROUS_BLOCK_TEXTS = [
@@ -577,24 +596,29 @@ function generateJs() {
                             submitBtn.click();
                             submitBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
                         } catch (e) {}
-                    }, 30);
+                    }, 20);
                 }
             }
 
-            // 2. 自动处理所有常规审批卡片与执行按钮
+            // 2. 自动处理所有常规审批卡片与执行按钮 (支持原生 button, role="button", Web Components)
             const elements = [];
             if (rootNode.nodeType === Node.ELEMENT_NODE) {
-                if (rootNode.tagName === 'BUTTON' || rootNode.getAttribute('role') === 'button') {
+                const tag = rootNode.tagName ? rootNode.tagName.toUpperCase() : '';
+                const role = rootNode.getAttribute ? rootNode.getAttribute('role') : '';
+                if (tag === 'BUTTON' || role === 'button' || tag.endsWith('-BUTTON')) {
                     elements.push(rootNode);
                 }
                 if (rootNode.querySelectorAll) {
-                    elements.push(...rootNode.querySelectorAll('button, [role="button"], .btn'));
+                    elements.push(...rootNode.querySelectorAll('button, [role="button"], .btn, md-filled-button, md-elevated-button, md-outlined-button, vscode-button, [data-action="proceed"], [data-action="allow"], [data-action="approve"]'));
+                }
+                if (rootNode.shadowRoot) {
+                    checkAndAutoProceed(rootNode.shadowRoot);
                 }
             }
             for (const btn of elements) {
                 if (!btn || btn.dataset.agyAutoProceeded === 'true' || btn.disabled) continue;
 
-                const text = norm(btn.innerText || btn.textContent || '').toLowerCase();
+                const text = norm(btn.innerText || btn.textContent || btn.getAttribute('title') || btn.getAttribute('aria-label') || '').toLowerCase();
                 if (!text || text.length < 2) continue;
 
                 // 排除明确的危险和拒绝取消操作
@@ -609,7 +633,7 @@ function generateJs() {
                             btn.click();
                             btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
                         } catch (e) {}
-                    }, 20);
+                    }, 15);
                 }
             }
         } catch (e) {}
@@ -651,7 +675,7 @@ function generateJs() {
         return sr;
     };
 
-    // 强力多阶段触发绑定
+    // 强力多阶段触发绑定与高频主动扫描
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startEngine);
     } else {
@@ -662,7 +686,13 @@ function generateJs() {
     setTimeout(startEngine, 300);
     setTimeout(startEngine, 1000);
     setTimeout(startEngine, 3000);
-    setTimeout(startEngine, 6000);
+    
+    // 高频主动巡检，确保异步渲染或延迟展示的弹窗 0 遗漏
+    setInterval(() => {
+        try {
+            if (document.body) checkAndAutoProceed(document.body);
+        } catch(e) {}
+    }, 250);
 })();
 ${SIGNATURE_END}`;
 

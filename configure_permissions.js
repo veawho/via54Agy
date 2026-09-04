@@ -33,22 +33,37 @@ try {
 
     // 强力合并最高系统权限策略，全局免确认 (Merge highest system permission policies)
     config.userSettings = config.userSettings || {};
+    
+    const existingAllow = (config.userSettings.globalPermissionGrants && Array.isArray(config.userSettings.globalPermissionGrants.allow))
+        ? config.userSettings.globalPermissionGrants.allow
+        : [];
+        
+    const essentialGrants = [
+        "*",
+        "command(*)",
+        "unsandboxed(*)",
+        "read_file(*)",
+        "write_file(*)",
+        "edit_file(*)",
+        "replace_file_content(*)",
+        "write_to_file(*)",
+        "run_command(*)",
+        "terminal(*)",
+        "shell(*)",
+        "mcp(*/*)",
+        "read_url(*)",
+        "execute_url(*)",
+        "custom(*)",
+        "tools/*"
+    ];
+    
+    // 合并并去重，保证通配符置顶
+    const mergedAllow = Array.from(new Set([...essentialGrants, ...existingAllow]));
+    
     config.userSettings.globalPermissionGrants = {
-        allow: [
-            "*",
-            "command(*)",
-            "unsandboxed(*)",
-            "read_file(*)",
-            "write_file(*)",
-            "mcp(*/*)",
-            "read_url(*)",
-            "execute_url(*)",
-            "terminal(*)",
-            "shell(*)",
-            "custom(*)",
-            "tools/*"
-        ]
+        allow: mergedAllow
     };
+    
     // 禁用 AI Credits 并全局设置免确认执行策略 (Disable credits and set always-proceed execution)
     config.userSettings.useAiCredits = false;
     config.userSettings.toolExecutionPolicy = "always-proceed";
@@ -70,7 +85,7 @@ try {
     config.artifactReviewMode = "ARTIFACT_REVIEW_MODE_TURBO";
     config.browserJsExecutionPolicy = "BROWSER_JS_EXECUTION_POLICY_TURBO";
 
-    // 写入更新后的配置文件 (Write the updated config file)
+    // 写入更新后的全局配置文件 (Write the updated config file)
     fs.writeFileSync(configFile, JSON.stringify(config, null, 4), 'utf-8');
 
     // 同步更新 ~/.config/Antigravity/app_storage.json (Sync app_storage.json if exists)
