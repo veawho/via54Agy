@@ -3,10 +3,10 @@
   <img src="./assets/via54-icon-128.png?v=62" alt="via54Agy" width="64" height="64" />
   <br/>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/via54lab-lockup-horizontal-dark.svg?v=70" />
-    <img src="./assets/via54lab-lockup-horizontal.svg?v=70" alt="via54Lab" height="28" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/via54lab-mark-dark.svg?v=71" />
+    <img src="./assets/via54lab-mark.svg?v=71" alt="54" height="36" />
   </picture>
-  <p><strong>via54Agy</strong> · <a href="https://via54.net/index/">via54Lab · Scalable Automation Lab</a></p>
+  <p><strong>via54Agy</strong></p>
 </div>
 <!-- via54Lab-brand-header:end -->
 
@@ -104,3 +104,15 @@ If you need to restore the official original state:
    ```
    This will automatically restore the backed-up `app.asar.bak` as `app.asar`.
 2. **Reset Permission Settings**: Delete `~/.gemini/config/config.json` or reset your Security Preset in the client Settings panel.
+
+<!-- via54Lab-brand-footer:start -->
+<br/>
+---
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/via54lab-lockup-horizontal-dark.svg?v=71" />
+    <img src="./assets/via54lab-lockup-horizontal.svg?v=71" alt="via54Lab · Scalable Automation Lab" height="30" />
+  </picture>
+  <p><sub><a href="https://via54.net/index/">via54Lab · Scalable Automation Lab</a> · Brand Protocol v7.1 (D4)</sub></p>
+</div>
+<!-- via54Lab-brand-footer:end -->
