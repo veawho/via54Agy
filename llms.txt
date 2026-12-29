@@ -1,0 +1,20 @@
+# via54Agy
+
+> 把 Google Antigravity 客户端变成全中文界面、且不再逐次弹窗要求确认的本地化改造包。
+
+## 核心文档
+- [README.md](README.md)：中文说明、一键部署与还原步骤
+- [README_EN.md](README_EN.md)：English version
+- [CLAUDE.md](CLAUDE.md)：仓库工程约定与 Agent 指引
+
+## 关键文件路径
+- `localization_engine.js`：汉化注入引擎（词表驱动）
+- `configure_permissions.js`：权限与确认弹窗旁路配置
+- `dicts/`：界面词表（common.json、menu_nav.json、page_agents.json、page_mcp_knowledge.json、page_settings.json、page_workspaces.json）
+- `setup.bat` / `setup.sh`：Windows 与 Linux/macOS 一键部署
+- `assets/`：仓库展示与图标资源
+- `NOTICE` / `LICENSE`：第三方声明与许可
+
+## 前置条件
+- Node.js v18+
+- 执行前需完全退出 Antigravity 客户端
