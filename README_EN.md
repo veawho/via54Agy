@@ -24,6 +24,8 @@
 
 ## 1. What is this?
 
+> **Security Notice (2026-12-30):** `via54Agy` is now a **pure Chinese UI localization pack**. The former `configure_permissions.js` global zero-confirmation bypass and `checkAndAutoProceed` DOM auto-clicker have been removed for security.
+
 This repository integrates the **Simplified Chinese deep localization solution** for Google Antigravity intelligent programming client, as well as the **Zero-Click Full-Auto highest system permission** ultimate solution.
 
 The purpose of this repository is to allow you to directly pull and run it with one click on any device where Antigravity is installed, quickly upgrading your experience:

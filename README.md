@@ -1,14 +1,14 @@
 <!-- via54-gh-hero:start -->
 # via54Agy
 
-> 把 Google Antigravity 客户端变成全中文界面、且不再逐次弹窗要你点确认的本地化改造包。
+> 把 Google Antigravity 客户端变成全中文界面的纯本地化改造包（**已移除权限绕过与自动点击放行逻辑**，保持客户端默认安全策略）。
 
 **核心能力**
 
 - 界面深度汉化：菜单、命令面板、侧边栏、设置项全覆盖，术语按国内开发习惯统一，词表在 `dicts/` 可自行调整
-- 全局零确认：运行时注入 + 配置持久化双保险，工具调用与文件写入不再逐个打断
-- 一键部署：`setup.bat`（Windows）/ `setup.sh`（Linux、macOS）自动定位安装路径、装依赖、写配置
-- 可还原：随时切回官方英文界面与默认审批行为
+- 默认安全合规：已移除原 `configure_permissions.js` 与运行时 `checkAndAutoProceed` 自动放行脚本，避免绕过权限审批
+- 一键部署：`setup.bat`（Windows）/ `setup.sh`（Linux、macOS）自动定位安装路径并注入汉化词表
+- 可还原：随时切回官方英文界面
 
 **快速开始**
 

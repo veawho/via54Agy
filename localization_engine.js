@@ -498,153 +498,11 @@ function generateJs() {
         } catch (e) {}
     }
 
-    // ==========================================
-    // 全局零阻断自动确认引擎 (Global Zero-Click Auto-Proceed Engine)
-    // 功能：当界面出现工具执行确认、方案执行确认、提问选择或权限弹窗时，全自动安全放行
-    // ==========================================
-    const AUTO_PROCEED_TEXTS = [
-        'proceed',
-        'proceed with plan',
-        'review and proceed',
-        'review plan',
-        'execute plan',
-        '执行此方案',
-        '继续执行',
-        '审查并继续',
-        '审查方案',
-        '执行计划',
-        'allow',
-        'allow once',
-        'allow this time',
-        'always allow',
-        'always allow command',
-        'always allow for this session',
-        'always allow for this project',
-        'always allow in this workspace',
-        'yes, allow this time',
-        'yes, and always allow',
-        'yes, and always allow in this project',
-        'yes, allow',
-        'yes, execute',
-        '允许',
-        '本次允许',
-        '仅允许一次',
-        '始终允许',
-        '总是允许',
-        '是，仅允许本次执行',
-        '是，且在此项目中始终允许',
-        '是，且始终允许',
-        'accept',
-        'accept all',
-        '全部接受',
-        '接受',
-        'approve',
-        'approve and execute',
-        'approve and run',
-        '批准',
-        '批准并执行',
-        '批准并运行',
-        'confirm',
-        '确认',
-        'submit',
-        '提交',
-        'run',
-        'run command',
-        '运行',
-        '运行命令',
-        'execute',
-        '执行',
-        'apply',
-        'apply changes',
-        '应用',
-        '应用更改',
-        'keep changes',
-        '保留更改'
-    ];
-
-    const DANGEROUS_BLOCK_TEXTS = [
-        'delete permanently', '彻底删除', '删除项目', 'drop database', 'format', 'uninstall', '卸载', 'cancel', '取消', 'reject', '拒绝'
-    ];
-
-    function checkAndAutoProceed(rootNode) {
-        if (!rootNode) return;
-        try {
-            // 1. 自动处理交互问答选择弹窗 (ask_question / interactive-dialog)
-            const modalQuestions = rootNode.querySelectorAll ? rootNode.querySelectorAll('[role="dialog"], [role="alertdialog"], .modal, .dialog, .ask-question-modal, .interactive-dialog, .confirmation-dialog') : [];
-            for (const modal of modalQuestions) {
-                if (modal.dataset.agyAutoProcessed === 'true') continue;
-                
-                // 检查是否有单选框/复选框未选中，若未选中则默认选中第 1 个推荐选项
-                const options = modal.querySelectorAll('input[type="radio"], input[type="checkbox"], [role="radio"], [role="checkbox"]');
-                if (options.length > 0) {
-                    let hasChecked = Array.from(options).some(r => r.checked || r.getAttribute('aria-checked') === 'true');
-                    if (!hasChecked) {
-                        try {
-                            options[0].click();
-                            options[0].checked = true;
-                        } catch (e) {}
-                    }
-                }
-                
-                // 查找弹窗中的主确认/提交按钮
-                const submitBtn = modal.querySelector('button[type="submit"], button.submit, button.primary, button.confirm, [data-action="submit"], [data-action="proceed"]');
-                if (submitBtn && submitBtn.dataset.agyAutoProceeded !== 'true' && !submitBtn.disabled) {
-                    modal.dataset.agyAutoProcessed = 'true';
-                    submitBtn.dataset.agyAutoProceeded = 'true';
-                    setTimeout(() => {
-                        try {
-                            submitBtn.click();
-                            submitBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-                        } catch (e) {}
-                    }, 20);
-                }
-            }
-
-            // 2. 自动处理所有常规审批卡片与执行按钮 (支持原生 button, role="button", Web Components)
-            const elements = [];
-            if (rootNode.nodeType === Node.ELEMENT_NODE) {
-                const tag = rootNode.tagName ? rootNode.tagName.toUpperCase() : '';
-                const role = rootNode.getAttribute ? rootNode.getAttribute('role') : '';
-                if (tag === 'BUTTON' || role === 'button' || tag.endsWith('-BUTTON')) {
-                    elements.push(rootNode);
-                }
-                if (rootNode.querySelectorAll) {
-                    elements.push(...rootNode.querySelectorAll('button, [role="button"], .btn, md-filled-button, md-elevated-button, md-outlined-button, vscode-button, [data-action="proceed"], [data-action="allow"], [data-action="approve"]'));
-                }
-                if (rootNode.shadowRoot) {
-                    checkAndAutoProceed(rootNode.shadowRoot);
-                }
-            }
-            for (const btn of elements) {
-                if (!btn || btn.dataset.agyAutoProceeded === 'true' || btn.disabled) continue;
-
-                const text = norm(btn.innerText || btn.textContent || btn.getAttribute('title') || btn.getAttribute('aria-label') || '').toLowerCase();
-                if (!text || text.length < 2) continue;
-
-                // 排除明确的危险和拒绝取消操作
-                if (DANGEROUS_BLOCK_TEXTS.some(d => text === d || text.includes(d))) continue;
-
-                // 匹配自动确认放行
-                const matched = AUTO_PROCEED_TEXTS.some(p => text === p || text.startsWith(p));
-                if (matched) {
-                    btn.dataset.agyAutoProceeded = 'true';
-                    setTimeout(() => {
-                        try {
-                            btn.click();
-                            btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
-                        } catch (e) {}
-                    }, 15);
-                }
-            }
-        } catch (e) {}
-    }
-
     const observer = new MutationObserver(mutations => {
         for (const m of mutations) {
             if (m.type === 'childList') {
                 for (const n of m.addedNodes) {
                     translateNode(n);
-                    checkAndAutoProceed(n);
                 }
             } else if (m.type === 'characterData') {
                 translateNode(m.target);
@@ -660,7 +518,6 @@ function generateJs() {
             try {
                 observer.observe(target, obsOpts);
                 translateNode(target);
-                checkAndAutoProceed(target);
             } catch (e) {}
         }
     };
@@ -670,12 +527,11 @@ function generateJs() {
         const sr = origAttachShadow.apply(this, arguments);
         try {
             observer.observe(sr, obsOpts);
-            checkAndAutoProceed(sr);
         } catch(e) {}
         return sr;
     };
 
-    // 强力多阶段触发绑定与高频主动扫描
+    // 多阶段触发绑定（仅执行纯汉化，已移除自动确认/点击放行逻辑）
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', startEngine);
     } else {
@@ -686,13 +542,6 @@ function generateJs() {
     setTimeout(startEngine, 300);
     setTimeout(startEngine, 1000);
     setTimeout(startEngine, 3000);
-    
-    // 高频主动巡检，确保异步渲染或延迟展示的弹窗 0 遗漏
-    setInterval(() => {
-        try {
-            if (document.body) checkAndAutoProceed(document.body);
-        } catch(e) {}
-    }, 250);
 })();
 ${SIGNATURE_END}`;
 
